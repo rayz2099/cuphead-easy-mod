@@ -1,5 +1,7 @@
 # CupheadEasyMod
 
+English | [简体中文](README.zh-CN.md)
+
 A lightweight **BepInEx 5** mod for **Cuphead** (Unity 2017.4 / Mono) that combines configurable difficulty assists, a Boss HP bar, a gamepad-friendly in-game menu, hot-reloadable CLI control, and a custom **Kitty Cannon** weapon replacement for the default Peashooter.
 
 > Zero save-file pollution: the Kitty Cannon replaces Peashooter behavior strictly at runtime via HarmonyX patches without adding custom enum IDs to Steam Cloud saves.
