@@ -27,7 +27,11 @@ if [[ ! -x "${DOTNET_BIN}" ]]; then
 fi
 
 cd "${PROJECT_DIR}"
-"${DOTNET_BIN}" build "${CSPROJ}" -c Release --nologo
+BUILD_ARGS=(-c Release --nologo)
+if [[ "${USE_GAME_STUBS:-false}" == "true" ]]; then
+  BUILD_ARGS+=("-p:UseGameStubs=true")
+fi
+"${DOTNET_BIN}" build "${CSPROJ}" "${BUILD_ARGS[@]}"
 
 DLL_PATH="${PROJECT_DIR}/bin/Release/net35/CupheadEasyMod.dll"
 ASSET_DIR="${PROJECT_DIR}/assets"

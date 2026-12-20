@@ -36,22 +36,10 @@ jobs:
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Restore Cuphead reference DLLs from secret
-        shell: bash
-        env:
-          CUPHEAD_LIBS_B64: ${{ secrets.CUPHEAD_LIBS_B64 }}
-        run: |
-          if [ -z "${CUPHEAD_LIBS_B64}" ]; then
-            echo "ERROR: Repository secret CUPHEAD_LIBS_B64 is not configured." >&2
-            echo "Pack your local libs/*.dll into a base64 tar.gz and set it via: gh secret set CUPHEAD_LIBS_B64" >&2
-            exit 1
-          fi
-          mkdir -p libs
-          printf '%s' "${CUPHEAD_LIBS_B64}" | base64 -d | tar -xz -C libs
-          ls -la libs
-
       - name: Package Windows & Linux/Proton releases
         shell: bash
+        env:
+          USE_GAME_STUBS: 'true'
         run: bash scripts/package-release.sh "${{ steps.meta.outputs.tag }}"
 
       - name: Publish GitHub Release

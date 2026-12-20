@@ -77,10 +77,12 @@ Outputs to `dist/`:
 ### Automated GitHub Actions Release Workflow
 [.github/workflows/release.yml](../.github/workflows/release.yml) builds both platform zips and publishes a GitHub Release on any pushed `v*` tag or manual `workflow_dispatch`.
 
-Because game DLLs are copyrighted and not committed to Git, configure the repository secret **`CUPHEAD_LIBS_B64`** once from your local `libs/` folder:
+CI builds with zero copyrighted game files using `UnityEngine.Modules 2017.4.9` (from BepInEx NuGet) and minimal compile-only stubs under `stubs/`:
 ```bash
-tar -cz -C libs . | base64 | tr -d '\n' | gh secret set CUPHEAD_LIBS_B64
+dotnet build -c Release -p:UseGameStubs=true
+USE_GAME_STUBS=true bash scripts/package-release.sh v0.2.0
 ```
+No repository secrets are required. Local builds continue to reference `libs/Assembly-CSharp.dll` and `libs/Rewired_Core.dll` by default.
 
 ### Remote Linux / Proton Workflow
 Edit the remote variables (`REMOTE_HOST`, `REMOTE_PLUGIN_DIR`, `DOTNET_BIN`) in [scripts/deploy.sh](../scripts/deploy.sh), then run:

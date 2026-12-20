@@ -77,10 +77,12 @@ bash scripts/package-release.sh v0.2.0
 ### GitHub Actions 自动 Release Workflow
 [.github/workflows/release.yml](../.github/workflows/release.yml) 会在推送 `v*` tag 或手动触发 `workflow_dispatch` 时自动构建双平台包并发布 Release。
 
-由于仓库不提交游戏本体 DLL，首次使用 CI 自动构建需配置一次 **`CUPHEAD_LIBS_B64`** Secret（可在本地 `libs/` 准备好后执行）：
+CI 使用 BepInEx 官方 NuGet 的 `UnityEngine.Modules 2017.4.9` 与 `stubs/` 下的最小编译期存根完成零版权依赖构建，**无需配置任何 GitHub Secret**：
 ```bash
-tar -cz -C libs . | base64 | tr -d '\n' | gh secret set CUPHEAD_LIBS_B64
+dotnet build -c Release -p:UseGameStubs=true
+USE_GAME_STUBS=true bash scripts/package-release.sh v0.2.0
 ```
+本地默认仍引用 `libs/Assembly-CSharp.dll` 与 `libs/Rewired_Core.dll`，只有显式传 `-p:UseGameStubs=true` 才切换为存根模式。
 
 ### 远程 Linux / Proton 一键部署
 按需调整 [scripts/deploy.sh](../scripts/deploy.sh) 中的 `REMOTE_HOST`、`REMOTE_PLUGIN_DIR` 和 `DOTNET_BIN` 后执行：
