@@ -1,0 +1,11 @@
+bin/
+obj/
+libs/
+.vs/
+.local/
+.nuget/
+assets/raw/
+*.dll
+*.user
+*.suo
+.DS_Store

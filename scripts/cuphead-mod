@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 标准 bash：部署在 lewis ~/.local/bin/cuphead-mod，支持 fish 与 bash 直接调用。
+CFG="/data1/SteamLibrary/steamapps/common/Cuphead/BepInEx/config/CupheadEasyMod.cfg"
+LOG="/data1/SteamLibrary/steamapps/common/Cuphead/BepInEx/LogOutput.log"
+
+usage() {
+  cat <<'EOF'
+用法: cuphead-mod <command> [value]
+
+命令:
+  status              查看当前配置、进程状态与最近日志
+  on | off            一键启用或关闭 Mod 总开关
+  hp <0-6>            修改额外血量上限（重进关卡生效）
+  dmg <0.5-5.0>       修改玩家伤害倍率（热生效）
+  inv <1.0-5.0>       修改无敌时间倍率（热生效）
+  speed <0.5-1.0>     修改战斗时间倍率（热生效）
+  bossbar <on|off>    开关顶部 Boss 血条（热生效）
+  kitty <on|off>      开关喵喵猫猫头炮（替换豌豆枪，热生效）
+  key <KeyCode>       修改菜单热键（如 F8 / BackQuote / Tab）
+  log                 实时跟踪 BepInEx LogOutput.log
+EOF
+}
+
+require_cfg() {
+  if [[ ! -f "${CFG}" ]]; then
+    echo "ERROR: 找不到配置文件: ${CFG}（请先启动一次游戏）" >&2
+    exit 1
+  fi
+}
+
+# 使用 python3 精确更新指定 section/key 并保持 BepInEx cfg 格式完整。
+set_cfg_value() {
+  local section="$1"
+  local key="$2"
+  local value="$3"
+  require_cfg
+  python3 - "$CFG" "$section" "$key" "$value" <<'PY'
+import sys
+
+path, section, key, value = sys.argv[1:5]
+with open(path, "r", encoding="utf-8") as f:
+    lines = f.readlines()
+
+target_sec = f"[{section}]"
+in_sec = False
+updated = False
+out = []
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("[") and stripped.endswith("]"):
+        in_sec = (stripped == target_sec)
+        out.append(line)
+        continue
+    if in_sec and "=" in stripped and not stripped.startswith("#"):
+        k = stripped.split("=", 1)[0].strip()
+        if k == key:
+            eol = "\r\n" if line.endswith("\r\n") else "\n"
+            out.append(f"{key} = {value}{eol}")
+            updated = True
+            continue
+    out.append(line)
+
+if not updated:
+    sys.stderr.write(f"ERROR: 未在 [{section}] 找到配置项 {key}\n")
+    sys.exit(2)
+
+with open(path, "w", encoding="utf-8") as f:
+    f.writelines(out)
+
+print(f"OK: [{section}] {key} = {value}（运行中约 0.5 秒自动热重载）")
+PY
+}
+
+validate_range() {
+  local val="$1"
+  local min="$2"
+  local max="$3"
+  local is_int="$4"
+  python3 - "$val" "$min" "$max" "$is_int" <<'PY'
+import sys
+raw, lo, hi, is_int = sys.argv[1:5]
+try:
+    v = int(raw) if is_int == "1" else float(raw)
+except ValueError:
+    sys.stderr.write(f"ERROR: 无效数值 '{raw}'\n")
+    sys.exit(1)
+if not (float(lo) <= v <= float(hi)):
+    sys.stderr.write(f"ERROR: 数值 {raw} 超出允许范围 [{lo}, {hi}]\n")
+    sys.exit(1)
+PY
+}
+
+cmd="${1:-status}"
+val="${2:-}"
+
+case "${cmd}" in
+  status)
+    require_cfg
+    echo "=== CupheadEasyMod 配置 ==="
+    grep -E '^\[|^[A-Za-z0-9_]+ = ' "${CFG}" || true
+    echo ""
+    echo "=== 游戏进程 ==="
+    pgrep -fa "Cuphead.exe" || echo "(未运行)"
+    if [[ -f "${LOG}" ]]; then
+      echo ""
+      echo "=== 最近 Mod 日志 ==="
+      grep -E "CupheadEasyMod|Config reloaded" "${LOG}" | tail -n 8 || true
+    fi
+    ;;
+  on)
+    set_cfg_value "General" "Enabled" "true"
+    ;;
+  off)
+    set_cfg_value "General" "Enabled" "false"
+    ;;
+  hp)
+    validate_range "${val}" 0 6 1
+    set_cfg_value "Difficulty" "ExtraHealth" "${val}"
+    ;;
+  dmg)
+    validate_range "${val}" 0.5 5.0 0
+    set_cfg_value "Difficulty" "PlayerDamageMultiplier" "${val}"
+    ;;
+  inv)
+    validate_range "${val}" 1.0 5.0 0
+    set_cfg_value "Difficulty" "InvincibleMultiplier" "${val}"
+    ;;
+  speed)
+    validate_range "${val}" 0.5 1.0 0
+    set_cfg_value "Difficulty" "CombatTimeScale" "${val}"
+    ;;
+  bossbar)
+    case "${val}" in
+      on|true)  set_cfg_value "UI" "ShowBossHpBar" "true" ;;
+      off|false) set_cfg_value "UI" "ShowBossHpBar" "false" ;;
+      *) echo "ERROR: bossbar 参数必须为 on 或 off" >&2; exit 1 ;;
+    esac
+    ;;
+  kitty)
+    case "${val}" in
+      on|true)  set_cfg_value "Weapon" "KittyWeaponEnabled" "true" ;;
+      off|false) set_cfg_value "Weapon" "KittyWeaponEnabled" "false" ;;
+      *) echo "ERROR: kitty 参数必须为 on 或 off" >&2; exit 1 ;;
+    esac
+    ;;
+  key)
+    if [[ -z "${val}" || ! "${val}" =~ ^[A-Za-z0-9_]+$ ]]; then
+      echo "ERROR: 请提供有效的 Unity KeyCode（如 F8 / BackQuote / Tab）" >&2
+      exit 1
+    fi
+    set_cfg_value "General" "ToggleMenuKey" "${val}"
+    ;;
+  log)
+    if [[ ! -f "${LOG}" ]]; then
+      echo "ERROR: 日志文件不存在: ${LOG}" >&2
+      exit 1
+    fi
+    exec tail -f "${LOG}"
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    echo "ERROR: 未知命令 '${cmd}'" >&2
+    usage
+    exit 1
+    ;;
+esac
