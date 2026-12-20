@@ -65,6 +65,23 @@ Output: `bin/Release/net35/CupheadEasyMod.dll`.
 
 > Note: `BepInEx.Analyzers` emits 2 benign `Harmony003` warnings on struct `__state` reads in `Patches/CombatPatches.cs`.
 
+### Packaging Release Archives (Windows & Linux/Proton)
+```bash
+bash scripts/package-release.sh v0.2.0
+```
+Outputs to `dist/`:
+- `CupheadEasyMod-v0.2.0-windows.zip` (with `install-windows.bat`)
+- `CupheadEasyMod-v0.2.0-linux-proton.zip` (with `install-linux.sh` and `bin/cuphead-mod`)
+- `SHA256SUMS.txt`
+
+### Automated GitHub Actions Release Workflow
+[.github/workflows/release.yml](../.github/workflows/release.yml) builds both platform zips and publishes a GitHub Release on any pushed `v*` tag or manual `workflow_dispatch`.
+
+Because game DLLs are copyrighted and not committed to Git, configure the repository secret **`CUPHEAD_LIBS_B64`** once from your local `libs/` folder:
+```bash
+tar -cz -C libs . | base64 | tr -d '\n' | gh secret set CUPHEAD_LIBS_B64
+```
+
 ### Remote Linux / Proton Workflow
 Edit the remote variables (`REMOTE_HOST`, `REMOTE_PLUGIN_DIR`, `DOTNET_BIN`) in [scripts/deploy.sh](../scripts/deploy.sh), then run:
 ```bash

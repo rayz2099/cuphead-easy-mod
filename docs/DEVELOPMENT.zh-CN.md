@@ -65,6 +65,23 @@ dotnet build -c Release
 
 > 说明：`Patches/CombatPatches.cs` 中有 2 条 `Harmony003` 警告属于 `BepInEx.Analyzers` 对 `struct __state` 字段读取的已知误报，不影响运行。
 
+### 本地打包双平台 Release（Windows & Linux/Proton）
+```bash
+bash scripts/package-release.sh v0.2.0
+```
+会在 `dist/` 生成：
+- `CupheadEasyMod-v0.2.0-windows.zip`（含 `install-windows.bat` 一键安装脚本）
+- `CupheadEasyMod-v0.2.0-linux-proton.zip`（含 `install-linux.sh` 自动寻址脚本与 `bin/cuphead-mod`）
+- `SHA256SUMS.txt`
+
+### GitHub Actions 自动 Release Workflow
+[.github/workflows/release.yml](../.github/workflows/release.yml) 会在推送 `v*` tag 或手动触发 `workflow_dispatch` 时自动构建双平台包并发布 Release。
+
+由于仓库不提交游戏本体 DLL，首次使用 CI 自动构建需配置一次 **`CUPHEAD_LIBS_B64`** Secret（可在本地 `libs/` 准备好后执行）：
+```bash
+tar -cz -C libs . | base64 | tr -d '\n' | gh secret set CUPHEAD_LIBS_B64
+```
+
 ### 远程 Linux / Proton 一键部署
 按需调整 [scripts/deploy.sh](../scripts/deploy.sh) 中的 `REMOTE_HOST`、`REMOTE_PLUGIN_DIR` 和 `DOTNET_BIN` 后执行：
 ```bash

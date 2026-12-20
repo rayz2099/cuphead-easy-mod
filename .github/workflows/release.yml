@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore Cuphead reference DLLs from secret
+        shell: bash
+        env:
+          CUPHEAD_LIBS_B64: ${{ secrets.CUPHEAD_LIBS_B64 }}
+        run: |
+          if [ -z "${CUPHEAD_LIBS_B64}" ]; then
+            echo "ERROR: Repository secret CUPHEAD_LIBS_B64 is not configured." >&2
+            echo "Pack your local libs/*.dll into a base64 tar.gz and set it via: gh secret set CUPHEAD_LIBS_B64" >&2
+            exit 1
+          fi
+          mkdir -p libs
+          printf '%s' "${CUPHEAD_LIBS_B64}" | base64 -d | tar -xz -C libs
+          ls -la libs
+
+      - name: Package Windows & Linux/Proton releases
+        shell: bash
+        run: bash scripts/package-release.sh "${{ steps.meta.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: CupheadEasyMod ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/CupheadEasyMod-${{ steps.meta.outputs.tag }}-windows.zip
+            dist/CupheadEasyMod-${{ steps.meta.outputs.tag }}-linux-proton.zip
+            dist/SHA256SUMS.txt

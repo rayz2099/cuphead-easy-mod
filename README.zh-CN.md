@@ -37,9 +37,16 @@
    WINEDLLOVERRIDES="winhttp=n,b" %command%
    ```
 
-### 第 2 步：放入 Mod 文件与贴图
+### 第 2 步：下载并安装 Mod 压缩包
 
-将 `CupheadEasyMod.dll` 和 `assets/` 文件夹放到以下确切路径（目录名保持一致）：
+1. 前往 [**Releases 页面**](https://github.com/rayz2099/cuphead-easy-mod/releases/latest) 下载对应系统的预编译包：
+   - **Windows**：`CupheadEasyMod-*-windows.zip`
+   - **Linux / Steam Deck (Proton)**：`CupheadEasyMod-*-linux-proton.zip`
+2. 解压后任选一种方式安装：
+   - **一键脚本（推荐）**：
+     - Windows：双击运行 `install-windows.bat`
+     - Linux / Steam Deck：执行 `bash install-linux.sh`（会自动定位 Steam 库并顺带安装 `cuphead-mod` CLI）
+   - **手动复制**：将压缩包里的 `BepInEx/plugins/CupheadEasyMod` 文件夹复制到游戏根目录，最终结构如下：
 
 ```text
 <Cuphead 游戏根目录>/
@@ -57,7 +64,7 @@
                 └── kitty_heart.png
 ```
 
-> 需要自行从源码编译 `CupheadEasyMod.dll`？请看独立的 [开发文档](docs/DEVELOPMENT.zh-CN.md)。
+> 想自己从源码编译？请看独立的 [开发文档](docs/DEVELOPMENT.zh-CN.md)。
 
 ### 第 3 步：启动游戏验证
 

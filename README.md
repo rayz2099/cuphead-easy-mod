@@ -38,9 +38,16 @@ A plug-and-play **BepInEx 5** mod for **Cuphead** featuring configurable difficu
    WINEDLLOVERRIDES="winhttp=n,b" %command%
    ```
 
-### Step 2: Copy This Mod into `BepInEx/plugins`
+### Step 2: Download & Install This Mod
 
-Place `CupheadEasyMod.dll` and the `assets/` folder from your release/build into this exact path:
+1. Download your platform zip from [**Releases**](https://github.com/rayz2099/cuphead-easy-mod/releases/latest):
+   - **Windows**: `CupheadEasyMod-*-windows.zip`
+   - **Linux / Steam Deck (Proton)**: `CupheadEasyMod-*-linux-proton.zip`
+2. Unzip it and install (pick either way):
+   - **One-click**:
+     - Windows: double-click `install-windows.bat`
+     - Linux / Steam Deck: run `bash install-linux.sh` (also installs the `cuphead-mod` CLI)
+   - **Manual**: copy the `BepInEx/plugins/CupheadEasyMod` folder into your Cuphead folder:
 
 ```text
 <Cuphead Folder>/
@@ -58,7 +65,7 @@ Place `CupheadEasyMod.dll` and the `assets/` folder from your release/build into
                 └── kitty_heart.png
 ```
 
-> Need to build `CupheadEasyMod.dll` yourself? See the [Developer Guide](docs/DEVELOPMENT.md).
+> Need to build from source instead? See the [Developer Guide](docs/DEVELOPMENT.md).
 
 ### Step 3: Launch & Play
 
